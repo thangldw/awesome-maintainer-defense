@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -220,6 +221,19 @@ class AuditorTests(unittest.TestCase):
             self.assertIn("MD-WF-003", output)
             clean = module.render_html({**report, "findings": [], "summary": {**report["summary"], "total": 0}})
             self.assertIn("No findings", clean)
+
+    def test_human_color_only_when_asked_or_on_a_terminal(self) -> None:
+        text = "1 finding · 1 high\n\nHIGH     MD-WF-007 a.yml:1:1\n  Evidence: x\n"
+        colored = module.colorize_human(text)
+        self.assertIn("\033[1;31mHIGH\033[0m", colored)
+        self.assertTrue(colored.startswith("1 finding"))
+        self.assertFalse(module.use_color("never", None))
+        self.assertTrue(module.use_color("always", Path("x")))
+        os.environ["NO_COLOR"] = "1"
+        try:
+            self.assertFalse(module.use_color("auto", None))
+        finally:
+            del os.environ["NO_COLOR"]
 
     def test_documented_quickstart_artifact_matches_json_contract(self) -> None:
         readme = ROOT.joinpath("README.md").read_text(encoding="utf-8")

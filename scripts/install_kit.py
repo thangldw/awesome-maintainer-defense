@@ -1430,6 +1430,33 @@ def render_html(report: dict) -> str:
     )
 
 
+_ANSI = {"critical": "1;35", "high": "1;31", "medium": "33", "low": "36", "note": "2"}
+
+
+def colorize_human(text: str) -> str:
+    """Colour the severity word that starts each finding block, and the labels under it."""
+    out = []
+    for line in text.splitlines(keepends=True):
+        head = line.split(" ", 1)[0].lower()
+        if head in _ANSI:
+            word = line[: len(head)]
+            line = f"\033[{_ANSI[head]}m{word}\033[0m{line[len(head):]}"
+        elif line.startswith("  ") and ":" in line:
+            label, rest = line[2:].split(":", 1)
+            line = f"  \033[2m{label}:\033[0m{rest}"
+        out.append(line)
+    return "".join(out)
+
+
+def use_color(choice: str, output: Path | None) -> bool:
+    """auto: only on a terminal, with no --output, honouring NO_COLOR and FORCE_COLOR."""
+    if choice != "auto":
+        return choice == "always"
+    if output is not None or os.environ.get("NO_COLOR"):
+        return False
+    return bool(os.environ.get("FORCE_COLOR")) or sys.stdout.isatty()
+
+
 def render_sarif(report: dict) -> dict:
     rules: dict[str, dict] = {}
     results = []
@@ -1609,6 +1636,10 @@ def parse_audit_args(command: str, arguments: list[str]) -> argparse.Namespace:
         parser.add_argument(
             "--format", choices=("human", "summary", "json", "sarif", "html"), default="human"
         )
+        parser.add_argument(
+            "--color", choices=("auto", "always", "never"), default="auto",
+            help="colour human output (auto: terminal only; NO_COLOR disables)"
+        )
         parser.add_argument("--output", type=Path, help="write output to a file")
         parser.add_argument(
             "--fail-on", choices=("critical", "high", "medium", "low", "note"),
@@ -1738,6 +1769,8 @@ def run_auditor(command: str, arguments: list[str]) -> None:
         report = filter_new(report, fingerprints)
     if args.format == "human":
         content = render_human(report)
+        if use_color(args.color, args.output):
+            content = colorize_human(content)
     elif args.format == "summary":
         content = render_summary(report)
     elif args.format == "json":
