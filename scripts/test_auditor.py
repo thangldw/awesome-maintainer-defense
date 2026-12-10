@@ -250,6 +250,16 @@ class AuditorTests(unittest.TestCase):
             empty = module.render_markdown({**report, "findings": [], "summary": {**report["summary"], "total": 0}})
             self.assertIn("No findings", empty)
 
+    def test_badge_reflects_worst_severity(self) -> None:
+        clean = module.render_badge({"findings": []})
+        self.assertTrue(clean.startswith("<svg"))
+        self.assertIn("passing", clean)
+        self.assertIn("#1a7f37", clean)
+        rows = [{"severity": "low"}, {"severity": "high"}]
+        badge = module.render_badge({"findings": rows})
+        self.assertIn("2 findings · high", badge)
+        self.assertIn("#cf222e", badge)
+
     def test_documented_quickstart_artifact_matches_json_contract(self) -> None:
         readme = ROOT.joinpath("README.md").read_text(encoding="utf-8")
         command = re.search(

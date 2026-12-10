@@ -1430,6 +1430,33 @@ def render_html(report: dict) -> str:
     )
 
 
+_BADGE_COLOR = {"critical": "#82071e", "high": "#cf222e", "medium": "#bf8700", "low": "#0969da", "note": "#6e7781"}
+
+
+def render_badge(report: dict) -> str:
+    """Shields-style SVG badge for a README: the finding count, coloured by the worst severity (green if none)."""
+    findings = report["findings"]
+    if findings:
+        worst = max(findings, key=lambda item: SEVERITY_ORDER[item["severity"]])["severity"]
+        noun = "finding" if len(findings) == 1 else "findings"
+        value, color = f"{len(findings)} {noun} · {worst}", _BADGE_COLOR[worst]
+    else:
+        value, color = "passing", "#1a7f37"
+    label = "maintainer defense"
+    lw, vw = 7 * len(label) + 12, 7 * len(value) + 12
+    w = lw + vw
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="20" role="img" '
+        f'aria-label="{html.escape(label)}: {html.escape(value)}"><title>{html.escape(label)}: {html.escape(value)}</title>'
+        f'<linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/>'
+        f'<stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="r"><rect width="{w}" height="20" rx="3" fill="#fff"/></clipPath>'
+        f'<g clip-path="url(#r)"><rect width="{lw}" height="20" fill="#555"/><rect x="{lw}" width="{vw}" height="20" fill="{color}"/>'
+        f'<rect width="{w}" height="20" fill="url(#s)"/></g>'
+        f'<g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">'
+        f'<text x="{lw / 2}" y="14">{html.escape(label)}</text><text x="{lw + vw / 2}" y="14">{html.escape(value)}</text></g></svg>\n'
+    )
+
+
 _SEV_ICON = {"critical": "🟥", "high": "🔴", "medium": "🟠", "low": "🔵", "note": "⚪"}
 
 
@@ -1662,7 +1689,7 @@ def parse_audit_args(command: str, arguments: list[str]) -> argparse.Namespace:
     parser.add_argument("target", nargs="?", default=".", type=Path, help="repository checkout")
     if command == "audit":
         parser.add_argument(
-            "--format", choices=("human", "summary", "json", "sarif", "html", "markdown"), default="human"
+            "--format", choices=("human", "summary", "json", "sarif", "html", "markdown", "badge"), default="human"
         )
         parser.add_argument(
             "--color", choices=("auto", "always", "never"), default="auto",
@@ -1807,6 +1834,8 @@ def run_auditor(command: str, arguments: list[str]) -> None:
         content = render_html(report)
     elif args.format == "markdown":
         content = render_markdown(report)
+    elif args.format == "badge":
+        content = render_badge(report)
     else:
         content = json.dumps(render_sarif(report), ensure_ascii=False, indent=2) + "\n"
     emit_output(content, args.output)
