@@ -32,7 +32,7 @@ maintainer-defense explain [RULE_ID]
 - `markdown` writes a table of findings (severity, rule link, location, evidence) with remediation in a collapsed section, ready to paste into a pull request comment or `$GITHUB_STEP_SUMMARY`.
 - `badge` writes a small SVG badge ("maintainer defense: passing", or the finding count coloured by the worst severity) for a README; commit it with `--output docs/maintainer-defense.svg` and reference it as an image.
 - `--color` colours the severity of each `human` finding. `auto` (default) colours only on a terminal without `--output`; `NO_COLOR` turns it off and `FORCE_COLOR` turns it on.
-- `html` writes one self-contained page (no scripts or remote assets, a restrictive CSP, light and dark themes) with a tile per severity and one card per finding: evidence, risk, safe remediation and patch availability. Use it with `--output audit.html` to share results with people who do not read terminal output.
+- `html` writes one self-contained page (no scripts or remote assets, a restrictive CSP, light and dark themes) with a tile per severity and one card per finding: evidence, risk, safe remediation and patch availability. The tab title and a shield favicon (inline data URI) show the outcome: "✅ Clean" or "⚠️ N findings" coloured by the worst severity. Use it with `--output audit.html` to share results with people who do not read terminal output.
 - `json` conforms to `auditor.schema.json` and preserves fingerprints and locations.
 - `sarif` emits SARIF 2.1.0 with stable help links to [Auditor rules](AUDITOR_RULES.md).
 - `--output` writes atomically to the chosen local path; otherwise output goes to standard output.

@@ -221,6 +221,9 @@ class AuditorTests(unittest.TestCase):
             self.assertIn("MD-WF-003", output)
             clean = module.render_html({**report, "findings": [], "summary": {**report["summary"], "total": 0}})
             self.assertIn("No findings", clean)
+            self.assertIn("<title>✅ Clean · Maintainer Defense audit</title>", clean)
+            self.assertIn("finding", output.split("<title>")[1].split("</title>")[0])
+            self.assertIn('<link rel="icon" href="data:image/svg+xml,', output)
 
     def test_human_color_only_when_asked_or_on_a_terminal(self) -> None:
         text = "1 finding · 1 high\n\nHIGH     MD-WF-007 a.yml:1:1\n  Evidence: x\n"

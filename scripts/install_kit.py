@@ -1420,11 +1420,19 @@ def render_html(report: dict) -> str:
             f'<dt>Safe remediation</dt><dd>{esc(finding["recommendation"])}</dd>{patch}</dl></article>'
         )
     body = "".join(cards) or '<p class="clean">No findings. Every inspected control is in place.</p>'
+    worst = ordered[0]["severity"] if ordered else None
+    tab = f"⚠️ {len(ordered)} finding{'s' if len(ordered) != 1 else ''}" if worst else "✅ Clean"
+    dot = (_BADGE_COLOR[worst] if worst else "#1a7f37").replace("#", "%23")
+    icon = (
+        "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>"
+        f"<path d='M8 1l6 2.5v4.2c0 3.6-2.6 6.3-6 7.3-3.4-1-6-3.7-6-7.3V3.5z' fill='{dot}'/></svg>"
+    )
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">"
-        f"<title>Maintainer Defense audit</title><style>{_HTML_STYLE}</style></head><body>"
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:\">"
+        f'<link rel="icon" href="{icon}">'
+        f"<title>{tab} · Maintainer Defense audit</title><style>{_HTML_STYLE}</style></head><body>"
         f"<h1>Maintainer Defense audit</h1><p class=\"meta\">{esc(summary_headline(report))}</p>"
         f'<div class="tiles">{tiles}</div>{body}</body></html>\n'
     )
