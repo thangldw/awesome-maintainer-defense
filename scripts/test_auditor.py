@@ -201,6 +201,26 @@ class AuditorTests(unittest.TestCase):
             self.assertIn("Safe remediation:", output)
             self.assertIn("AUDITOR_RULES.md#md-wf-003", output)
 
+    def test_html_output_is_self_contained_and_escaped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            materialize(target, {"id": "html-output"})
+            workflow = target / ".github/workflows/ci.yml"
+            workflow.write_text(
+                BASE_FILES[".github/workflows/ci.yml"].replace(f"@{PIN}", "@v4"),
+                encoding="utf-8",
+            )
+            report = module.audit_repository(target)
+            report["findings"][0]["message"] = "<script>alert(1)</script>"
+            output = module.render_html(report)
+            self.assertTrue(output.startswith("<!doctype html>"))
+            self.assertNotIn("<script", output)
+            self.assertIn("&lt;script&gt;", output)
+            self.assertIn("default-src 'none'", output)
+            self.assertIn("MD-WF-003", output)
+            clean = module.render_html({**report, "findings": [], "summary": {**report["summary"], "total": 0}})
+            self.assertIn("No findings", clean)
+
     def test_documented_quickstart_artifact_matches_json_contract(self) -> None:
         readme = ROOT.joinpath("README.md").read_text(encoding="utf-8")
         command = re.search(

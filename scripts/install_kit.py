@@ -8,6 +8,7 @@ import base64
 import difflib
 import gzip
 import hashlib
+import html
 import io
 import json
 import os
@@ -1371,6 +1372,64 @@ def render_human(report: dict) -> str:
     return "\n".join(rows) + "\n"
 
 
+_HTML_STYLE = """
+:root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--card:#f6f8fa;
+--critical:#82071e;--high:#cf222e;--medium:#9a6700;--low:#0969da;--note:#59636e;--ok:#1a7f37}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;
+--card:#151b23;--critical:#ff7b72;--high:#f85149;--medium:#d29922;--low:#58a6ff;--note:#9198a1;--ok:#3fb950}}
+*{box-sizing:border-box}body{margin:0 auto;max-width:980px;padding:28px 18px;background:var(--bg);color:var(--fg);
+font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:1.5rem;margin:0 0 4px}.meta{color:var(--muted);margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:22px}
+.tile{border:1px solid var(--line);border-top:4px solid var(--c,var(--line));border-radius:8px;padding:10px 12px;
+background:var(--card)}.tile strong{display:block;font-size:1.6rem;line-height:1.1}.tile span{color:var(--muted);font-size:.85rem}
+.clean{border:1px solid var(--ok);color:var(--ok);border-radius:8px;padding:14px 16px;font-weight:600}
+.finding{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:12px 16px;margin:0 0 12px}
+.finding header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.sev{font-weight:700;font-size:.8rem;letter-spacing:.04em;color:var(--c)}code{font-size:.85rem}
+.finding dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:8px 0 0}
+.finding dt{color:var(--muted)}.finding dd{margin:0}a{color:var(--low)}
+@media print{.finding{break-inside:avoid}}
+"""
+
+
+def render_html(report: dict) -> str:
+    """Self-contained HTML report: no scripts, no remote assets; every value is escaped."""
+    esc = html.escape
+    counts = {level: 0 for level in ("critical", "high", "medium", "low", "note")}
+    for finding in report["findings"]:
+        counts[finding["severity"]] += 1
+    tiles = "".join(
+        f'<div class="tile" style="--c:var(--{level})"><strong>{count}</strong><span>{level}</span></div>'
+        for level, count in counts.items()
+    )
+    ordered = sorted(report["findings"], key=lambda item: -SEVERITY_ORDER[item["severity"]])
+    cards = []
+    for finding in ordered:
+        location = finding["location"]
+        patch = ""
+        if finding["fix"]["available"]:
+            patch = f"<dt>Patch</dt><dd>available ({esc(finding['fix']['safety'])})</dd>"
+        cards.append(
+            f'<article class="finding" style="--c:var(--{finding["severity"]})"><header>'
+            f'<span class="sev">{esc(finding["severity"].upper())}</span>'
+            f'<a href="{esc(rule_help_uri(finding["rule_id"]))}"><code>{esc(finding["rule_id"])}</code></a>'
+            f'<code>{esc(location["path"])}:{location["line"]}:{location["column"]}</code></header><dl>'
+            f'<dt>Evidence</dt><dd>{esc(finding["message"])}</dd>'
+            f'<dt>Risk</dt><dd>{esc(finding["threat_scenario"])}</dd>'
+            f'<dt>Safe remediation</dt><dd>{esc(finding["recommendation"])}</dd>{patch}</dl></article>'
+        )
+    body = "".join(cards) or '<p class="clean">No findings. Every inspected control is in place.</p>'
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">"
+        f"<title>Maintainer Defense audit</title><style>{_HTML_STYLE}</style></head><body>"
+        f"<h1>Maintainer Defense audit</h1><p class=\"meta\">{esc(summary_headline(report))}</p>"
+        f'<div class="tiles">{tiles}</div>{body}</body></html>\n'
+    )
+
+
 def render_sarif(report: dict) -> dict:
     rules: dict[str, dict] = {}
     results = []
@@ -1548,7 +1607,7 @@ def parse_audit_args(command: str, arguments: list[str]) -> argparse.Namespace:
     parser.add_argument("target", nargs="?", default=".", type=Path, help="repository checkout")
     if command == "audit":
         parser.add_argument(
-            "--format", choices=("human", "summary", "json", "sarif"), default="human"
+            "--format", choices=("human", "summary", "json", "sarif", "html"), default="human"
         )
         parser.add_argument("--output", type=Path, help="write output to a file")
         parser.add_argument(
@@ -1683,6 +1742,8 @@ def run_auditor(command: str, arguments: list[str]) -> None:
         content = render_summary(report)
     elif args.format == "json":
         content = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+    elif args.format == "html":
+        content = render_html(report)
     else:
         content = json.dumps(render_sarif(report), ensure_ascii=False, indent=2) + "\n"
     emit_output(content, args.output)
