@@ -235,6 +235,21 @@ class AuditorTests(unittest.TestCase):
         finally:
             del os.environ["NO_COLOR"]
 
+    def test_markdown_output_escapes_table_cells(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            materialize(target, {"id": "markdown-output"})
+            workflow = target / ".github/workflows/ci.yml"
+            workflow.write_text(BASE_FILES[".github/workflows/ci.yml"].replace(f"@{PIN}", "@v4"), encoding="utf-8")
+            report = module.audit_repository(target)
+            report["findings"][0]["message"] = "a | b\nc"
+            md = module.render_markdown(report)
+            self.assertTrue(md.startswith("## Maintainer Defense audit"))
+            self.assertIn("a \\| b c", md)
+            self.assertIn("MD-WF-003", md)
+            empty = module.render_markdown({**report, "findings": [], "summary": {**report["summary"], "total": 0}})
+            self.assertIn("No findings", empty)
+
     def test_documented_quickstart_artifact_matches_json_contract(self) -> None:
         readme = ROOT.joinpath("README.md").read_text(encoding="utf-8")
         command = re.search(

@@ -1430,6 +1430,34 @@ def render_html(report: dict) -> str:
     )
 
 
+_SEV_ICON = {"critical": "🟥", "high": "🔴", "medium": "🟠", "low": "🔵", "note": "⚪"}
+
+
+def render_markdown(report: dict) -> str:
+    """GitHub-flavoured Markdown for a PR comment or job summary. Cell text has pipes and newlines escaped."""
+    def cell(text: str) -> str:
+        return str(text).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
+
+    lines = ["## Maintainer Defense audit", "", summary_headline(report), ""]
+    ordered = sorted(report["findings"], key=lambda item: -SEVERITY_ORDER[item["severity"]])
+    if not ordered:
+        lines.append("✅ No findings. Every inspected control is in place.")
+        return "\n".join(lines) + "\n"
+    lines += ["| | Rule | Location | Evidence |", "| --- | --- | --- | --- |"]
+    for finding in ordered:
+        loc = finding["location"]
+        lines.append(
+            f"| {_SEV_ICON[finding['severity']]} {finding['severity']} "
+            f"| [`{finding['rule_id']}`]({rule_help_uri(finding['rule_id'])}) "
+            f"| `{cell(loc['path'])}:{loc['line']}` | {cell(finding['message'])} |"
+        )
+    lines += ["", "<details><summary>Safe remediation</summary>", ""]
+    for finding in ordered:
+        lines.append(f"- **{finding['rule_id']}** `{cell(finding['location']['path'])}`: {cell(finding['recommendation'])}")
+    lines += ["", "</details>"]
+    return "\n".join(lines) + "\n"
+
+
 _ANSI = {"critical": "1;35", "high": "1;31", "medium": "33", "low": "36", "note": "2"}
 
 
@@ -1634,7 +1662,7 @@ def parse_audit_args(command: str, arguments: list[str]) -> argparse.Namespace:
     parser.add_argument("target", nargs="?", default=".", type=Path, help="repository checkout")
     if command == "audit":
         parser.add_argument(
-            "--format", choices=("human", "summary", "json", "sarif", "html"), default="human"
+            "--format", choices=("human", "summary", "json", "sarif", "html", "markdown"), default="human"
         )
         parser.add_argument(
             "--color", choices=("auto", "always", "never"), default="auto",
@@ -1777,6 +1805,8 @@ def run_auditor(command: str, arguments: list[str]) -> None:
         content = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     elif args.format == "html":
         content = render_html(report)
+    elif args.format == "markdown":
+        content = render_markdown(report)
     else:
         content = json.dumps(render_sarif(report), ensure_ascii=False, indent=2) + "\n"
     emit_output(content, args.output)
