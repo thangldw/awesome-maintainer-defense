@@ -6,7 +6,7 @@ The auditor performs deterministic static inspection of a local checkout. It rea
 
 ```text
 maintainer-defense audit [TARGET]
-  [--format human|summary|json|sarif|html]
+  [--format human|summary|json|sarif|html|markdown]
   [--color auto|always|never]
   [--output PATH]
   [--fail-on critical|high|medium|low|note]
@@ -29,6 +29,7 @@ maintainer-defense explain [RULE_ID]
 
 - `human` is the default and includes evidence and remediation guidance.
 - `summary` emits aggregate counts only.
+- `markdown` writes a table of findings (severity, rule link, location, evidence) with remediation in a collapsed section, ready to paste into a pull request comment or `$GITHUB_STEP_SUMMARY`.
 - `--color` colours the severity of each `human` finding. `auto` (default) colours only on a terminal without `--output`; `NO_COLOR` turns it off and `FORCE_COLOR` turns it on.
 - `html` writes one self-contained page (no scripts or remote assets, a restrictive CSP, light and dark themes) with a tile per severity and one card per finding: evidence, risk, safe remediation and patch availability. Use it with `--output audit.html` to share results with people who do not read terminal output.
 - `json` conforms to `auditor.schema.json` and preserves fingerprints and locations.
