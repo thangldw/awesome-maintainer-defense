@@ -1,6 +1,6 @@
 # Awesome Maintainer Defense
 
-[Website](https://thangldw.github.io/awesome-maintainer-defense/) · [Latest release v1.2.0](https://github.com/thangldw/awesome-maintainer-defense/releases/tag/v1.2.0)
+**Latest release:** [v1.2.0](https://github.com/thangldw/awesome-maintainer-defense/releases/tag/v1.2.0) · Python package `maintainer-defense-kit`
 
 Awesome Maintainer Defense is an offline, read-only repository auditor and a set of reversible maintainer controls. It inspects local governance files and GitHub Actions trust boundaries without a token or network request. It does not execute repository code, inspect live GitHub settings, or identify who wrote a contribution.
 
@@ -14,6 +14,8 @@ python3 dist/maintainer-defense-kit.py audit .
 ```
 
 The audit prints evidence, severity, and a stable rule ID. A finding is a review lead, not proof that a repository is compromised or a contributor is malicious.
+
+Output formats: `--format human|summary|json|sarif|html|markdown|badge` (`badge` writes an SVG for a README). `--baseline previous.json --new-only` reports only findings that are new since an earlier run. See [Auditor CLI](docs/AUDITOR.md).
 
 ## What the auditor checks
 
@@ -58,6 +60,8 @@ python3 maintainer-defense-kit.py audit .
 
 Release channels and recovery rules: [Distribution](docs/DISTRIBUTION.md).
 
+The repository also ships an agent skill (`skills/audit-repository-workflows`) with plugin manifests for Claude Code and Codex.
+
 ## Documentation
 
 - [Getting started](docs/GETTING_STARTED.md)
@@ -65,6 +69,7 @@ Release channels and recovery rules: [Distribution](docs/DISTRIBUTION.md).
 - [Configuration](docs/CONFIGURATION.md)
 - [Operational playbook](docs/PLAYBOOK.md)
 - [Documentation map](docs/README.md)
+- Vietnamese and Japanese guides: [docs/vi](docs/vi), [docs/ja](docs/ja)
 
 ## Curated catalog
 
@@ -76,4 +81,4 @@ Read [Contributing](CONTRIBUTING.md) before proposing a rule, product change, or
 
 ## License
 
-Released under the [Apache License 2.0](LICENSE).
+Released under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
