@@ -17,6 +17,8 @@ The audit prints evidence, severity, and a stable rule ID. A finding is a review
 
 Output formats: `--format human|summary|json|sarif|html|markdown|badge` (`badge` writes an SVG for a README). `--baseline previous.json --new-only` reports only findings that are new since an earlier run. See [Auditor CLI](docs/AUDITOR.md).
 
+The `html`, `markdown` and `badge` formats and the `--color` option are on `main` but not yet in a release; the v1.2.0 package and release files below support `human|summary|json|sarif` only. A build from source still reports version 1.2.0.
+
 ## What the auditor checks
 
 - Missing security, ownership, structured-intake, dependency-update, and branch-policy evidence.
@@ -60,7 +62,7 @@ python3 maintainer-defense-kit.py audit .
 
 Release channels and recovery rules: [Distribution](docs/DISTRIBUTION.md).
 
-The repository also ships an agent skill (`skills/audit-repository-workflows`) with plugin manifests for Claude Code and Codex.
+The repository also ships an agent skill (`skills/audit-repository-workflows`) with plugin manifests for Claude Code, Codex and Kimi.
 
 ## Documentation
 
@@ -77,7 +79,7 @@ The catalog is a secondary, evidence-reviewed index of maintainer-defense resour
 
 ## Contributing and support
 
-Read [Contributing](CONTRIBUTING.md) before proposing a rule, product change, or catalog entry. Use [Support](SUPPORT.md) for public requests and [Security](SECURITY.md) for private vulnerability reporting.
+Read [Contributing](CONTRIBUTING.md) before proposing a rule, product change, or catalog entry; it lists the local checks (`make test`, `make validate`, `make standalone`). `make test` verifies pilot evidence against pinned commits that are not on `main`; in a fresh clone, fetch them first with `git fetch origin <commit>` (the IDs are the `source_commit` values under `pilots/`). Use [Support](SUPPORT.md) for public requests and [Security](SECURITY.md) for private vulnerability reporting.
 
 ## License
 
