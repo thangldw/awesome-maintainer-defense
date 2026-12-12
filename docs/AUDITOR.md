@@ -51,6 +51,20 @@ maintainer-defense audit . --compare-ref origin/main --new-only --fail-on high
 
 `--baseline` accepts a schema-v1 JSON report. `--compare-ref` archives and audits a local Git revision in a temporary directory; it does not check out the revision or execute it. A finding is new when its 24-character fingerprint is absent from the comparison.
 
+## pre-commit hook
+
+The repository publishes a [pre-commit](https://pre-commit.com) hook (`.pre-commit-hooks.yaml`). Pin `rev` to a full commit SHA, or to a release tag from the first release that contains the hook file (v1.2.0 does not):
+
+```yaml
+repos:
+  - repo: https://github.com/thangldw/awesome-maintainer-defense
+    rev: <full commit SHA or release tag>
+    hooks:
+      - id: maintainer-defense-audit
+```
+
+The hook runs `maintainer-defense audit --format summary --fail-on high` on the whole checkout (no filenames are passed) and only when a commit touches `.github/`, `SECURITY.md`, `CODEOWNERS` or `.maintainer-defense.json`. Override the threshold with `args`, for example `args: [--fail-on, medium]`; later flags win over the default ones. The hook installs the package from the pinned revision into pre-commit's own environment and audits offline.
+
 ## Suppressions
 
 The auditor discovers only `TARGET/.maintainer-defense.json` by default. `--config PATH` selects another file explicitly. Suppressions are applied before comparison and threshold evaluation. Invalid, duplicate, unknown, or unmatched active selectors fail closed. See [Configuration](CONFIGURATION.md).

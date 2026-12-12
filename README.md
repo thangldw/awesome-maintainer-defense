@@ -49,6 +49,8 @@ pipx install maintainer-defense-kit==1.2.0
 maintainer-defense audit .
 ```
 
+To run the audit before each commit that touches `.github/`, use the `maintainer-defense-audit` [pre-commit hook](docs/AUDITOR.md#pre-commit-hook).
+
 Or download the standalone file and verify its checksum (POSIX shown; PowerShell is in [Getting started](docs/GETTING_STARTED.md)):
 
 ```bash
