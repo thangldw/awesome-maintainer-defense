@@ -60,6 +60,8 @@ python3 maintainer-defense-kit.py audit .
 
 Release channels and recovery rules: [Distribution](docs/DISTRIBUTION.md).
 
+To run the audit before each commit that touches `.github/`, use the `maintainer-defense-audit` [pre-commit hook](docs/AUDITOR.md#pre-commit-hook).
+
 The repository also ships an agent skill (`skills/audit-repository-workflows`) with plugin manifests for Claude Code and Codex.
 
 ## Documentation
