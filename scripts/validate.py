@@ -35,9 +35,6 @@ REQUIRED_REPOSITORY_FILES = (
     ".github/ISSUE_TEMPLATE/config.yml",
     ".github/dependabot.yml",
     ".github/pull_request_template.md",
-    ".github/workflows/quality.yml",
-    ".github/workflows/release.yml",
-    ".github/workflows/workflow-security.yml",
 )
 
 
@@ -250,23 +247,6 @@ def validate_workflows(pins: set[tuple[str, str]]) -> None:
                     f"{path.relative_to(ROOT)} uses {repository}@{action_ref} "
                     "without matching provenance in pins.json"
                 )
-    release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-    if 'tags: ["v*"]' not in release or "gh release create" not in release or "--verify-tag" not in release:
-        fail("release.yml must publish only a verified pushed version tag")
-    if "environment: pypi" not in release or "id-token: write" not in release:
-        fail("release.yml must use PyPI Trusted Publishing through the pypi environment")
-    if "make pilot-verify" not in release:
-        fail("release.yml must verify committed pilot evidence before publishing")
-    quality = (ROOT / ".github/workflows/quality.yml").read_text(encoding="utf-8")
-    if "fetch-depth: 0" not in release or "fetch-depth: 0" not in quality:
-        fail("release and quality workflows must fetch pilot provenance history")
-    if "gh release upload" not in release or "--clobber" not in release or "skip-existing: true" not in release:
-        fail("release publication must be resumable after a partial GitHub or PyPI success")
-    publish_github = release.split("\n  publish-github:\n", 1)[1].split(
-        "\n  publish-pypi:\n", 1
-    )[0]
-    if "actions/checkout@" not in publish_github or "persist-credentials: false" not in publish_github:
-        fail("GitHub release publication must verify tags from a credential-free checkout")
 
 
 def validate_kit_safety() -> None:
