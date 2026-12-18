@@ -1,0 +1,18 @@
+# pre-commit hooks published by this repository (https://pre-commit.com).
+# Usage in a target repository's .pre-commit-config.yaml:
+#
+#   - repo: https://github.com/thangldw/awesome-maintainer-defense
+#     rev: <tag or full commit SHA>
+#     hooks:
+#       - id: maintainer-defense-audit
+#
+# The auditor reads the whole checkout offline, so filenames are not passed;
+# the hook runs only when a file it inspects is part of the commit.
+- id: maintainer-defense-audit
+  name: maintainer-defense audit
+  description: Offline audit of GitHub workflows and maintainer governance files; fails on high or critical findings.
+  entry: maintainer-defense audit --format summary --fail-on high
+  language: python
+  pass_filenames: false
+  files: ^(\.github/|\.maintainer-defense\.json$|(docs/)?(SECURITY\.md|CODEOWNERS)$)
+  minimum_pre_commit_version: "3.0.0"
