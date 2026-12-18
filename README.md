@@ -1,46 +1,19 @@
 # Awesome Maintainer Defense
 
-**Latest release:** [v1.2.0](https://github.com/thangldw/awesome-maintainer-defense/releases/tag/v1.2.0) · Python package `maintainer-defense-kit`
+Offline, read-only auditor for repository governance and GitHub Actions risk, plus a kit of reversible maintainer controls. Python package `maintainer-defense-kit`, latest release [v1.2.0](https://github.com/thangldw/awesome-maintainer-defense/releases/tag/v1.2.0).
 
-Awesome Maintainer Defense is an offline, read-only repository auditor and a set of reversible maintainer controls. It inspects local governance files and GitHub Actions trust boundaries without a token or network request. It does not execute repository code, inspect live GitHub settings, or identify who wrote a contribution.
+The auditor reads local files only: no token, no network request, no execution of repository code. It does not check live GitHub settings and does not judge who wrote a contribution. A finding is a review lead, not proof of compromise or bad intent.
 
 ## Quickstart
 
-Python 3.10 or newer is required.
+Python 3.10 or newer. From a source checkout:
 
 ```bash
 make standalone
 python3 dist/maintainer-defense-kit.py audit .
 ```
 
-The audit prints evidence, severity, and a stable rule ID. A finding is a review lead, not proof that a repository is compromised or a contributor is malicious.
-
-Output formats: `--format human|summary|json|sarif|html|markdown|badge` (`badge` writes an SVG for a README). `--baseline previous.json --new-only` reports only findings that are new since an earlier run. See [Auditor CLI](docs/AUDITOR.md).
-
-## What the auditor checks
-
-- Missing security, ownership, structured-intake, dependency-update, and branch-policy evidence.
-- Excessive workflow token authority, mutable Action references, privileged execution of pull-request input, shell interpolation, and unsafe cross-workflow artifacts.
-- Destructive moderation, identity/history proxies, and missing appeal paths.
-
-The rule registry and review requirements are in [Auditor rules](docs/AUDITOR_RULES.md).
-
-## From finding to reviewed patch
-
-`fix` generates a unified diff and never edits the target repository:
-
-```bash
-python3 dist/maintainer-defense-kit.py fix . --output recommended.patch
-git apply --check recommended.patch
-```
-
-Review the evidence and patch in repository context. Apply it only through the repository's normal ownership and CI process.
-
-The [audit-to-action diagram](docs/diagrams/audit-to-action.html) shows the complete governance path: scope the authorized target, inspect it offline, assess evidence, propose a patch, obtain an owner decision, then apply and record the change through the normal repository workflow.
-
-## Evidence boundaries
-
-Tested contracts cover deterministic detection, JSON/SARIF output, patch-only remediation, installer conflict handling, and shipped workflow invariants. The project does not claim field accuracy across representative repositories, live GitHub-settings coverage, compliance, or proof of authorship or intent. See [Kit assurance](docs/KIT_ASSURANCE.md) and [Threat model](docs/THREAT_MODEL.md).
+Each finding has evidence, a severity and a stable rule ID. Output formats: `--format human|summary|json|sarif|html|markdown|badge`. `--baseline previous.json --new-only` shows only new findings. Details: [Auditor CLI](docs/AUDITOR.md).
 
 ## Install
 
@@ -49,9 +22,7 @@ pipx install maintainer-defense-kit==1.2.0
 maintainer-defense audit .
 ```
 
-To run the audit before each commit that touches `.github/`, use the `maintainer-defense-audit` [pre-commit hook](docs/AUDITOR.md#pre-commit-hook).
-
-Or download the standalone file and verify its checksum (POSIX shown; PowerShell is in [Getting started](docs/GETTING_STARTED.md)):
+Or download the standalone script and check its checksum:
 
 ```bash
 curl -fLO https://github.com/thangldw/awesome-maintainer-defense/releases/download/v1.2.0/maintainer-defense-kit.py
@@ -60,27 +31,54 @@ shasum -a 256 -c maintainer-defense-kit.py.sha256
 python3 maintainer-defense-kit.py audit .
 ```
 
-Release channels and recovery rules: [Distribution](docs/DISTRIBUTION.md).
+A `maintainer-defense-audit` [pre-commit hook](docs/AUDITOR.md#pre-commit-hook), a Homebrew formula (`Formula/`) and an agent skill with Claude Code and Codex plugin manifests (`skills/audit-repository-workflows`) are also available. Channels and recovery: [Distribution](docs/DISTRIBUTION.md).
 
-The repository also ships an agent skill (`skills/audit-repository-workflows`) with plugin manifests for Claude Code and Codex.
+## What it checks
 
-## Documentation
+- Missing security policy, code owners, issue forms, dependency updates and branch-policy evidence.
+- Workflow risk: broad token permissions, mutable Action references, privileged runs on pull-request input, shell interpolation, unsafe artifacts between workflows.
+- Moderation risk: destructive automation, identity or history proxies, missing appeal paths.
 
-- [Getting started](docs/GETTING_STARTED.md)
-- [Auditor CLI](docs/AUDITOR.md)
-- [Configuration](docs/CONFIGURATION.md)
-- [Operational playbook](docs/PLAYBOOK.md)
-- [Documentation map](docs/README.md)
-- Vietnamese and Japanese guides: [docs/vi](docs/vi), [docs/ja](docs/ja)
+Rules and review requirements: [Auditor rules](docs/AUDITOR_RULES.md).
 
-## Curated catalog
+## From finding to patch
 
-The catalog is a secondary, evidence-reviewed index of maintainer-defense resources. Inclusion is not an endorsement. Review permissions, data boundaries (see `audits.json`), maximum effects, maintenance state, and licensing before adoption. See the generated [catalog](docs/CATALOG.md).
+`fix` writes a unified diff and never edits the target:
+
+```bash
+python3 dist/maintainer-defense-kit.py fix . --output recommended.patch
+git apply --check recommended.patch
+```
+
+Review the patch in context and apply it through the repository's normal review process. See the [audit-to-action diagram](docs/diagrams/audit-to-action.html).
+
+## Scope of the evidence
+
+Tests cover deterministic detection, JSON/SARIF output, patch-only remediation, installer conflict handling and the shipped workflow invariants. The project makes no claim about field accuracy, live settings coverage, compliance, or authorship. See [Kit assurance](docs/KIT_ASSURANCE.md) and [Threat model](docs/THREAT_MODEL.md).
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `scripts/` | Auditor, renderers, build and test scripts |
+| `kits/` | Installable governance kits (balanced, workflow hardening) |
+| `policies/`, `responses/` | Policy and reply templates (EN, VI, JA) |
+| `catalog.json`, `audits.json` | Curated resource catalog and its audit data, rendered to [docs/CATALOG.md](docs/CATALOG.md) |
+| `pilots/` | Recorded pilot runs and fixtures |
+| `docs/` | Guides; start with the [documentation map](docs/README.md) |
+
+## Development
+
+```bash
+make test          # documentation, auditor, kit, quickstart and pilot tests
+make validate      # schema and catalog validation
+make standalone    # build dist/maintainer-defense-kit.py
+```
 
 ## Contributing and support
 
-Read [Contributing](CONTRIBUTING.md) before proposing a rule, product change, or catalog entry. Use [Support](SUPPORT.md) for public requests and [Security](SECURITY.md) for private vulnerability reporting.
+Read [Contributing](CONTRIBUTING.md) before proposing a rule or catalog entry. Public requests: [Support](SUPPORT.md). Vulnerabilities: [Security](SECURITY.md).
 
 ## License
 
-Released under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
+[Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
